@@ -76,8 +76,7 @@ export default function PreviewPortfolioPage() {
             Alex Konrad
           </h1>
           <p className="mt-4 text-lg text-neutral-400 max-w-2xl">
-            Welcome to my portfolio. Here is a selection of projects I&apos;ve
-            been building and working on.
+            :)
           </p>
         </header>
 
