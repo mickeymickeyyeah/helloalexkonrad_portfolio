@@ -5,7 +5,7 @@ async function ProjectsList() {
   const supabase = await createClient();
 
   const { data: projects, error } = await supabase
-    .from("projects")
+    .from("WORKS")
     .select("*")
     .eq("published", true)
     .order("created_at", { ascending: false });
