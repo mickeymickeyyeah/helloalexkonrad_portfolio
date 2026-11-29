@@ -1,57 +1,91 @@
-import { DeployButton } from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
-import { AuthButton } from "@/components/auth-button";
-import { Hero } from "@/components/hero";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-steps";
-import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
-import { hasEnvVars } from "@/lib/utils";
-import Link from "next/link";
-import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 
-export default function Home() {
+export const revalidate = 60; // Refresh project data every 60 seconds
+
+export default async function PortfolioPage() {
+  const supabase = await createClient();
+
+  const { data: projects, error } = await supabase
+    .from("projects")
+    .select("*")
+    .eq("published", true)
+    .order("created_at", { ascending: false });
+
   return (
-    <main className="min-h-screen flex flex-col items-center">
-      <div className="flex-1 w-full flex flex-col gap-20 items-center">
-        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-            <div className="flex gap-5 items-center font-semibold">
-              <Link href={"/"}>Next.js Supabase Starter</Link>
-              <div className="flex items-center gap-2">
-                <DeployButton />
-              </div>
-            </div>
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
-            )}
-          </div>
-        </nav>
-        <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          <Hero />
-          <main className="flex-1 flex flex-col gap-6 px-4">
-            <h2 className="font-medium text-xl mb-4">Next steps</h2>
-            {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-          </main>
-        </div>
-
-        <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>
-            Powered by{" "}
-            <a
-              href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-              target="_blank"
-              className="font-bold hover:underline"
-              rel="noreferrer"
-            >
-              Supabase
-            </a>
+    <main className="min-h-screen bg-neutral-950 text-neutral-100 px-6 py-16">
+      <div className="max-w-4xl mx-auto">
+        {/* Hero / Intro */}
+        <header className="mb-16">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            Alex Konrad
+          </h1>
+          <p className="mt-4 text-lg text-neutral-400 max-w-2xl">
+            Welcome to my portfolio. Here is a selection of projects I&apos;ve
+            been building and working on.
           </p>
-          <ThemeSwitcher />
-        </footer>
+        </header>
+
+        {/* Projects Grid */}
+        <section>
+          <h2 className="text-xl font-semibold mb-6 text-neutral-200">
+            Selected Projects
+          </h2>
+
+          {error && (
+            <p className="text-red-400 text-sm">
+              Could not load projects: {error.message}
+            </p>
+          )}
+
+          {!projects || projects.length === 0 ? (
+            <p className="text-neutral-500">
+              No published projects yet. Add rows to your Supabase{" "}
+              <code className="text-neutral-300">projects</code> table to see
+              them here.
+            </p>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2">
+              {projects.map((project) => (
+                <article
+                  key={project.id}
+                  className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 flex flex-col justify-between hover:border-neutral-700 transition"
+                >
+                  <div>
+                    {project.image_url && (
+                      <img
+                        src={project.image_url}
+                        alt={project.title}
+                        className="w-full h-44 object-cover rounded-lg mb-4 bg-neutral-800"
+                      />
+                    )}
+                    <h3 className="text-lg font-semibold text-white">
+                      {project.title}
+                    </h3>
+                    {project.tags && (
+                      <p className="text-xs text-neutral-400 mt-1">
+                        {project.tags}
+                      </p>
+                    )}
+                    <p className="mt-3 text-sm text-neutral-300 leading-relaxed">
+                      {project.summary}
+                    </p>
+                  </div>
+
+                  {project.project_url && (
+                    <a
+                      href={project.project_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-5 inline-block text-sm font-medium text-white underline underline-offset-4 hover:text-neutral-300"
+                    >
+                      View Project →
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );
