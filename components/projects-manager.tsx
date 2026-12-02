@@ -7,6 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
+export type CustomField = { key: string; value: string };
+
+export type CustomFieldsMap = Record<string, string>;
+
 type Project = {
   id: string;
   title: string;
@@ -15,6 +19,7 @@ type Project = {
   image_url: string | null;
   project_url: string | null;
   published: boolean;
+  custom_fields: CustomFieldsMap;
 };
 
 type Draft = {
@@ -24,6 +29,7 @@ type Draft = {
   image_url: string;
   project_url: string;
   published: boolean;
+  custom_fields: CustomField[];
 };
 
 const emptyDraft: Draft = {
@@ -33,7 +39,11 @@ const emptyDraft: Draft = {
   image_url: "",
   project_url: "",
   published: false,
+  custom_fields: [],
 };
+
+const fieldInputClass =
+  "text-neutral-950 placeholder:text-neutral-400 bg-white border-neutral-300";
 
 function DraftFields({
   draft,
@@ -42,15 +52,20 @@ function DraftFields({
   draft: Draft;
   setDraft: (d: Draft) => void;
 }) {
-  const field =
-    "text-neutral-950 placeholder:text-neutral-400 bg-white border-neutral-300";
+  function setField(i: number, key: string, value: string) {
+    const next = draft.custom_fields.map((f, idx) =>
+      idx === i ? { key, value } : f,
+    );
+    setDraft({ ...draft, custom_fields: next });
+  }
+
   return (
     <>
       <div className="grid gap-2">
         <Label htmlFor="title">Title</Label>
         <Input
           id="title"
-          className={field}
+          className={fieldInputClass}
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
           placeholder="Project name"
@@ -61,7 +76,7 @@ function DraftFields({
         <Label htmlFor="tags">Tags</Label>
         <Input
           id="tags"
-          className={field}
+          className={fieldInputClass}
           value={draft.tags}
           onChange={(e) => setDraft({ ...draft, tags: e.target.value })}
           placeholder="e.g. web, design, 2026"
@@ -71,7 +86,7 @@ function DraftFields({
         <Label htmlFor="summary">Summary</Label>
         <Input
           id="summary"
-          className={field}
+          className={fieldInputClass}
           value={draft.summary}
           onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
           placeholder="Short description"
@@ -82,7 +97,7 @@ function DraftFields({
         <Input
           id="image_url"
           type="url"
-          className={field}
+          className={fieldInputClass}
           value={draft.image_url}
           onChange={(e) => setDraft({ ...draft, image_url: e.target.value })}
           placeholder="https://…"
@@ -93,12 +108,68 @@ function DraftFields({
         <Input
           id="project_url"
           type="url"
-          className={field}
+          className={fieldInputClass}
           value={draft.project_url}
           onChange={(e) => setDraft({ ...draft, project_url: e.target.value })}
           placeholder="https://…"
         />
       </div>
+
+      <div className="grid gap-3">
+        <Label>Custom fields</Label>
+        {draft.custom_fields.map((f, i) => (
+          <div key={i} className="flex gap-2 items-center">
+            <Input
+              className={`${fieldInputClass} w-40`}
+              value={f.key}
+              onChange={(e) => setField(i, e.target.value, f.value)}
+              placeholder="Field name"
+              aria-label="Field name"
+            />
+            <Input
+              className={fieldInputClass}
+              value={f.value}
+              onChange={(e) => setField(i, f.key, e.target.value)}
+              placeholder="Value"
+              aria-label="Field value"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  custom_fields: draft.custom_fields.filter(
+                    (_, idx) => idx !== i,
+                  ),
+                })
+              }
+            >
+              Remove
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              custom_fields: [...draft.custom_fields, { key: "", value: "" }],
+            })
+          }
+        >
+          + Add field
+        </Button>
+        <p className="text-xs text-neutral-500">
+          Name your own fields (e.g. “Year”, “Role”, “Client”) and fill in the
+          value. Rename or remove them any time.
+        </p>
+      </div>
+
       <div className="flex items-center gap-2">
         <Checkbox
           id="published"
@@ -111,6 +182,23 @@ function DraftFields({
       </div>
     </>
   );
+}
+
+function fieldsToMap(fields: CustomField[]): CustomFieldsMap {
+  const map: CustomFieldsMap = {};
+  for (const f of fields) {
+    const key = f.key.trim();
+    if (key) map[key] = f.value.trim();
+  }
+  return map;
+}
+
+function mapToFields(map: CustomFieldsMap | null | undefined): CustomField[] {
+  if (!map || typeof map !== "object") return [];
+  return Object.entries(map).map(([key, value]) => ({
+    key,
+    value: typeof value === "string" ? value : String(value),
+  }));
 }
 
 export function ProjectsManager() {
@@ -144,18 +232,25 @@ export function ProjectsManager() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function payload(draft: Draft) {
+    return {
+      title: draft.title.trim(),
+      tags: draft.tags.trim() || null,
+      summary: draft.summary.trim() || null,
+      image_url: draft.image_url.trim() || null,
+      project_url: draft.project_url.trim() || null,
+      published: draft.published,
+      custom_fields: fieldsToMap(draft.custom_fields),
+    };
+  }
+
   async function addProject() {
     if (!newDraft.title.trim()) return;
     setSaving(true);
     setError(null);
-    const { error } = await supabase.from("PROJECTS").insert({
-      title: newDraft.title.trim(),
-      tags: newDraft.tags.trim() || null,
-      summary: newDraft.summary.trim() || null,
-      image_url: newDraft.image_url.trim() || null,
-      project_url: newDraft.project_url.trim() || null,
-      published: newDraft.published,
-    });
+    const { error } = await supabase
+      .from("PROJECTS")
+      .insert(payload(newDraft));
     if (error) {
       setError(error.message);
     } else {
@@ -172,14 +267,7 @@ export function ProjectsManager() {
     setError(null);
     const { error } = await supabase
       .from("PROJECTS")
-      .update({
-        title: editDraft.title.trim(),
-        tags: editDraft.tags.trim() || null,
-        summary: editDraft.summary.trim() || null,
-        image_url: editDraft.image_url.trim() || null,
-        project_url: editDraft.project_url.trim() || null,
-        published: editDraft.published,
-      })
+      .update(payload(editDraft))
       .eq("id", editingId);
     if (error) {
       setError(error.message);
@@ -210,6 +298,7 @@ export function ProjectsManager() {
       image_url: p.image_url ?? "",
       project_url: p.project_url ?? "",
       published: p.published,
+      custom_fields: mapToFields(p.custom_fields),
     };
   }
 
@@ -303,6 +392,16 @@ export function ProjectsManager() {
                   )}
                   {p.summary && (
                     <p className="text-sm text-neutral-300">{p.summary}</p>
+                  )}
+                  {mapToFields(p.custom_fields).length > 0 && (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                      {mapToFields(p.custom_fields).map((f) => (
+                        <div key={f.key} className="contents">
+                          <dt className="text-neutral-500">{f.key}</dt>
+                          <dd className="text-neutral-300">{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
                   {p.project_url && (
                     <a
