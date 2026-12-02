@@ -3,8 +3,9 @@
 ## Product intent & audience
 
 - Personal portfolio site for Alex Konrad, imported from GitHub repo `mickeymickeyyeah/helloalexkonrad_portfolio`.
-- Built with Next.js; intended as a live, deployable portfolio.
+- Built with Next.js + Supabase; intended as a live, deployable portfolio.
 - Audience assumed to be potential clients, employers, and general visitors (not yet confirmed).
+- Owner needs a private, password-protected area to manage projects (CRUD) separate from public display.
 
 ## Brand personality & voice
 
@@ -15,18 +16,23 @@
 - Next.js framework; modern responsive web app expected.
 - Current live homepage is still the default template ("Next.js and Supabase Starter Kit"), not actual portfolio content.
 - Planned pages: hero/intro, projects, about, contact. Awaiting user content (projects, bio, links, resume) and style preferences.
+- Protected area at `/protected` renders the projects manager; auth check must be wrapped in a Suspense boundary (Next.js streaming requirement).
 
 ## Decisions, constraints & rationale
 
-- Project is GitHub-connected: changes made in Bolt sync to GitHub automatically (non-breaking changes become commits, no manual push).
-- Bolt pulls external GitHub changes every ~30 seconds; conflict/retry states surface via the GitHub icon but Bolt-side edits remain saved.
-- Deployment target confirmed: Vercel. Live URL: `helloalexkonradportfolio-bq1z34rc8-helloalexkonrad.vercel.app`.
-- Deployment pipeline: Bolt → GitHub → Vercel (auto-picks up from GitHub commits).
-- Custom domains can be added via Vercel Settings → Domains; requires DNS config at the user's registrar. HTTPS is automatic on Vercel.
-- Vercel Deployment Protection (Vercel Authentication) was causing a login redirect on the live site. User has now disabled it; site is publicly accessible without login.
+- Project is GitHub-connected: Bolt changes sync to GitHub automatically; Bolt pulls external changes every ~30s.
+- Deployment target: Vercel. Live URL: `helloalexkonradportfolio-bq1z34rc8-helloalexkonrad.vercel.app`. Pipeline: Bolt → GitHub → Vercel.
+- Custom domains via Vercel Settings → Domains; HTTPS automatic.
+- Vercel Deployment Protection was causing login redirects; now disabled — site is publicly accessible.
+- Auth: Supabase email/password authentication already existed in the starter kit. Owner signs up once, then signs in to access `/protected`.
+- Private PROJECTS table created in Supabase with row-level security: only the signed-in owner can read/write their rows; public cannot see the table.
+- PROJECTS table fields: name, tags, description, image link, project link, published toggle.
+- Separate public WORKS table exists for what the public portfolio displays; PROJECTS is private/management-only.
+- Management page at `/protected` supports add, edit, delete; changes save to the database instantly.
 
 ## Open questions & assumptions
 
+- Should projects marked "published" in the private area automatically appear on the public portfolio (replacing or alongside the existing WORKS list)? Awaiting user decision.
 - Confirm portfolio content scope (projects, about, contact, resume, blog?).
 - Whether the user already owns a custom domain (and which registrar) is unknown.
 - Design direction, branding, and styling preferences not yet provided.
