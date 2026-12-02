@@ -31,9 +31,15 @@
 - Custom fields implemented as a flexible data container per project (not live table-column editing, which can't be done securely from a web page). Owner can add, rename, and remove custom fields (e.g., Year, Role, Client) on each project from the manager UI; values persist.
 - Separate public WORKS table exists for what the public portfolio displays; PROJECTS is private/management-only.
 - Management page at `/protected` supports add, edit, delete; changes save to the database instantly.
+- **Multiple Supabase projects exist** (root cause of "Could not find table" errors):
+  - `vbltkxfhvsjxaqufonvl.supabase.co` — Bolt workspace's current connection; PROJECTS table created here.
+  - `kljpefdqqablyqgbfcdf.supabase.co` — user's own project where WORKS were entered.
+  - `vmqwpflroswawewagdbm.supabase.co` — the Supabase project the deployed Vercel site actually uses (via its env vars). PROJECTS does not exist here, so live site errors.
+- Recommended path: consolidate Bolt + Vercel onto the Vercel-connected Supabase (`vmqwpflroswawewagdbm`), recreate tables there. Awaiting user's "yes, switch" confirmation.
 
 ## Open questions & assumptions
 
+- **Pending decision:** Consolidate onto the Vercel-connected Supabase project (`vmqwpflroswawewagdbm`)? If yes, recreate PROJECTS + WORKS tables there and switch Bolt's connection. This would also require owner to create a new auth account in that database.
 - Should projects marked "published" in the private area automatically appear on the public portfolio (replacing or alongside the existing WORKS list)? Awaiting user decision. Custom fields could be displayed publicly once this is decided.
 - Confirm portfolio content scope (projects, about, contact, resume, blog?).
 - Whether the user already owns a custom domain (and which registrar) is unknown.
