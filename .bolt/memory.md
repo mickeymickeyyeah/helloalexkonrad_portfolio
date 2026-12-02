@@ -17,6 +17,7 @@
 - Current live homepage is still the default template ("Next.js and Supabase Starter Kit"), not actual portfolio content.
 - Planned pages: hero/intro, projects, about, contact. Awaiting user content (projects, bio, links, resume) and style preferences.
 - Protected area at `/protected` renders the projects manager; auth check must be wrapped in a Suspense boundary (Next.js streaming requirement).
+- Projects manager now includes a per-project "Custom fields" section with "+ Add field", inline rename, and remove controls; custom fields surface on project cards in the manager list.
 
 ## Decisions, constraints & rationale
 
@@ -26,13 +27,14 @@
 - Vercel Deployment Protection was causing login redirects; now disabled — site is publicly accessible.
 - Auth: Supabase email/password authentication already existed in the starter kit. Owner signs up once, then signs in to access `/protected`.
 - Private PROJECTS table created in Supabase with row-level security: only the signed-in owner can read/write their rows; public cannot see the table.
-- PROJECTS table fields: name, tags, description, image link, project link, published toggle.
+- PROJECTS table fixed fields: name, tags, description, image link, project link, published toggle.
+- Custom fields implemented as a flexible data container per project (not live table-column editing, which can't be done securely from a web page). Owner can add, rename, and remove custom fields (e.g., Year, Role, Client) on each project from the manager UI; values persist.
 - Separate public WORKS table exists for what the public portfolio displays; PROJECTS is private/management-only.
 - Management page at `/protected` supports add, edit, delete; changes save to the database instantly.
 
 ## Open questions & assumptions
 
-- Should projects marked "published" in the private area automatically appear on the public portfolio (replacing or alongside the existing WORKS list)? Awaiting user decision.
+- Should projects marked "published" in the private area automatically appear on the public portfolio (replacing or alongside the existing WORKS list)? Awaiting user decision. Custom fields could be displayed publicly once this is decided.
 - Confirm portfolio content scope (projects, about, contact, resume, blog?).
 - Whether the user already owns a custom domain (and which registrar) is unknown.
 - Design direction, branding, and styling preferences not yet provided.
