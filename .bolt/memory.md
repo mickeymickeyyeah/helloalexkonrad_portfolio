@@ -9,40 +9,35 @@
 
 ## Brand personality & voice
 
-- Personal/portfolio tone; specifics not yet inferred beyond owner being Alex Konrad.
+- Personal/portfolio tone; specifics not yet inferred.
 
 ## Visual design & UX direction
 
 - Next.js framework; modern responsive web app expected.
-- Current live homepage is still the default template ("Next.js and Supabase Starter Kit"), not actual portfolio content.
-- Planned pages: hero/intro, projects, about, contact. Awaiting user content (projects, bio, links, resume) and style preferences.
+- Planned pages: hero/intro, projects, about, contact. Awaiting user content and style preferences.
 - Protected area at `/protected` renders the projects manager; auth check must be wrapped in a Suspense boundary (Next.js streaming requirement).
-- Projects manager now includes a per-project "Custom fields" section with "+ Add field", inline rename, and remove controls; custom fields surface on project cards in the manager list.
+- Manager pattern established: per-project "Custom fields" with add/rename/remove, surfaced on project cards.
 
 ## Decisions, constraints & rationale
 
-- Project is GitHub-connected: Bolt changes sync to GitHub automatically; Bolt pulls external changes every ~30s.
-- Deployment target: Vercel. Live URL: `helloalexkonradportfolio-bq1z34rc8-helloalexkonrad.vercel.app`. Pipeline: Bolt → GitHub → Vercel.
-- Custom domains via Vercel Settings → Domains; HTTPS automatic.
-- Vercel Deployment Protection was causing login redirects; now disabled — site is publicly accessible.
-- Auth: Supabase email/password authentication already existed in the starter kit. Owner signs up once, then signs in to access `/protected`.
-- Private PROJECTS table created in Supabase with row-level security: only the signed-in owner can read/write their rows; public cannot see the table.
-- PROJECTS table fixed fields: name, tags, description, image link, project link, published toggle.
-- Custom fields implemented as a flexible data container per project (not live table-column editing, which can't be done securely from a web page). Owner can add, rename, and remove custom fields (e.g., Year, Role, Client) on each project from the manager UI; values persist.
-- Separate public WORKS table exists for what the public portfolio displays; PROJECTS is private/management-only.
-- Management page at `/protected` supports add, edit, delete; changes save to the database instantly.
-- **Multiple Supabase projects exist** (root cause of "Could not find table" errors):
-  - `vbltkxfhvsjxaqufonvl.supabase.co` — Bolt workspace's current connection; PROJECTS table created here.
-  - `kljpefdqqablyqgbfcdf.supabase.co` — user's own project where WORKS were entered.
-  - `vmqwpflroswawewagdbm.supabase.co` — the Supabase project the deployed Vercel site actually uses (via its env vars). PROJECTS does not exist here, so live site errors.
-- Recommended path: consolidate Bolt + Vercel onto the Vercel-connected Supabase (`vmqwpflroswawewagdbm`), recreate tables there. Awaiting user's "yes, switch" confirmation.
+- Project is GitHub-connected: Bolt → GitHub auto-sync; Bolt pulls external changes every ~30s. Deploy target: Vercel (`helloalexkonradportfolio-bq1z34rc8-helloalexkonrad.vercel.app`). Vercel Deployment Protection disabled so the site is publicly accessible.
+- Auth: Supabase email/password auth from starter kit; owner signs in to access `/protected`.
+- Data model agreed (pre-wipe): private PROJECTS table (name, tags, description, image link, project link, published toggle, custom fields container) for management; separate public WORKS table for portfolio display; RLS so only the signed-in owner can read/write private rows.
+- Custom fields implemented as a flexible data container per project (not live table-column editing, which can't be done securely from a web page).
+- **Clean slate chosen:** all tables in the Bolt-connected database (`vbltkxfhvsjxaqufonvl.supabase.co`) were dropped (both PROJECTS and WORKS confirmed empty). Structural changes can't be done from the web securely, so rebuild requires SQL here.
+- **Multiple Supabase projects exist** (root cause of earlier "Could not find table" errors):
+  - `vbltkxfhvsjxaqufonvl` — Bolt-connected; now emptied.
+  - `kljpefdqqablyqgbfcdf` — user's own project (had WORKS data: "Alice im Wunderland", "Das Leben ein Traum").
+  - `vmqwpflroswawewagdbm` — the project the deployed Vercel site's env vars point at; had errors since PROJECTS didn't exist there.
+- Bolt cannot touch the other two projects; user was given dashboard/SQL instructions to delete there if desired.
+- Two consolidation options presented to user: (a) keep Vercel pointed at `vmqwpflroswawewagdbm` (requires manual SQL in dashboard for structural changes), or (b) update Vercel env vars (`NEXT_PUBLIC_SUPABASE_URL` + publishable key) to point back to the Bolt-connected project, then redeploy — preferred long-term since Bolt can then manage everything directly.
 
 ## Open questions & assumptions
 
-- **Pending decision:** Consolidate onto the Vercel-connected Supabase project (`vmqwpflroswawewagdbm`)? If yes, recreate PROJECTS + WORKS tables there and switch Bolt's connection. This would also require owner to create a new auth account in that database.
-- Should projects marked "published" in the private area automatically appear on the public portfolio (replacing or alongside the existing WORKS list)? Awaiting user decision. Custom fields could be displayed publicly once this is decided.
+- **Pending decision:** which Supabase project to standardize on — point Vercel at the Bolt-connected DB (recommended) or keep `vmqwpflroswawewagdbm`.
+- **Pending:** whether user manually deleted tables in the other two Supabase projects; old data ("Alice im Wunderland", "Das Leben ein Traum", "First Portfolio Project") may be permanently lost once confirmed.
+- Rebuild plan after decision: recreate public works + private projects (with custom fields) tables; owner must create a new auth account in whichever DB is chosen.
+- Should "published" projects auto-appear publicly (replacing/alongside old WORKS list)? Awaiting decision; custom fields could display publicly.
 - Confirm portfolio content scope (projects, about, contact, resume, blog?).
-- Whether the user already owns a custom domain (and which registrar) is unknown.
-- Design direction, branding, and styling preferences not yet provided.
-- Whether "helloalexkonrad" is the final site name or placeholder is unconfirmed.
-- User has not yet provided actual portfolio content (bio, projects, links, resume).
+- Custom domain ownership unknown; whether "helloalexkonrad" is the final site name is unconfirmed.
+- Design direction, branding, and actual portfolio content (bio, projects, links, resume) still not provided.
