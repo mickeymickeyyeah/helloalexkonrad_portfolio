@@ -22,16 +22,19 @@
 
 - Project is GitHub-connected: Bolt → GitHub auto-sync; Bolt pulls external changes every ~30s. Deploy target: Vercel (`helloalexkonradportfolio-bq1z34rc8-helloalexkonrad.vercel.app`). Vercel Deployment Protection disabled so the site is publicly accessible.
 - Auth: Supabase email/password auth; owner signs in to access `/protected`.
-- **Decision made:** consolidate on the Bolt-connected project (`vbltkxfhvsjxaqufonvl.supabase.co`). Both tables were rebuilt there via SQL (Bolt has direct access) and verified empty:
+- Consolidated on the Bolt-connected project (`vbltkxfhvsjxaqufonvl.supabase.co`); tables rebuilt there via SQL (Bolt has direct access) and verified empty:
   - **WORKS** — public table, readable by all (anon), no site-side writes.
   - **PROJECTS** — private table (name, tags, description, image link, project link, published toggle, custom fields container), RLS-restricted to the signed-in owner.
 - Custom fields implemented as a flexible data container per project (not live table-column editing, which can't be done securely from a web page).
-- Remaining manual step for the user (instructed): update Vercel env vars — `NEXT_PUBLIC_SUPABASE_URL` → `https://vbltkxfhvsjxaqufonvl.supabase.co` and the publishable key from Supabase → Settings → API keys — then redeploy. Alternative (declined so far): keep Vercel pointed at `vmqwpflroswawewagdbm` and manage changes manually via dashboard SQL.
+- **New (this turn):** user could not find the Bolt-managed Supabase project in their dashboard — expected, since Bolt databases are hidden until claimed. Explained two options:
+  - **Option 1 (recommended):** claim the database in Bolt (database icon → Advanced → Claim), then it appears in their Supabase dashboard; use its URL/key in Vercel.
+  - **Option 2 (declined so far):** point Vercel at `vmqwpflroswawewagdbm`; downside is Bolt can't manage it directly, so all schema changes become manual SQL via dashboard.
+- Awaiting user to claim the DB or otherwise confirm; env var step from prior turn still pending.
 - Cleanup status of the other two Supabase projects (`kljpefdqqablyqgbfcdf` with old WORKS data "Alice im Wunderland"/"Das Leben ein Traum", and `vmqwpflroswawewagdbm`) still unconfirmed; Bolt cannot touch them.
 
 ## Open questions & assumptions
 
-- **Awaiting confirmation:** whether user updated the Vercel env vars and redeployed.
+- **Awaiting:** user to claim the Bolt Supabase DB (then confirm and proceed with Vercel env vars: `NEXT_PUBLIC_SUPABASE_URL` → `https://vbltkxfhvsjxaqufonvl.supabase.co` + publishable key, then redeploy).
 - Owner must create a new auth account in the rebuilt database before using `/protected`.
 - Should "published" projects auto-appear publicly (replacing/alongside old WORKS list)? Custom fields could display publicly — decision pending.
 - Confirm portfolio content scope (projects, about, contact, resume, blog?).
